@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ELAXO — Watch TV Shows Online, Watch Movies Online</title>
+    <meta name="description" content="Watch anywhere. Cancel anytime. ELAXO provides premium streaming for movies, TV series, and documentaries.">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#E50914',
+                        dark: '#141414',
+                        darker: '#000000',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        
+        /* Hide scrollbar for horizontal rows */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .animate-spin { animation: spin 1s linear infinite; }
+
+        /* Safe area padding for mobile bottom nav */
+        @supports (padding-bottom: env(safe-area-inset-bottom)) {
+            .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+        }
+
+        /* Video Player Range Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.2);
+            height: 4px;
+            border-radius: 2px;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #E50914;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+    </style>
+</head>
+<body class="selection:bg-brand/30 pb-16 md:pb-0">
+
+    <!-- Header -->
+    <header id="main-header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-500 bg-gradient-to-b from-black/80 via-black/40 to-transparent h-16 md:h-20 flex items-center px-4 md:px-12">
+        <div class="flex items-center justify-between w-full max-w-[1920px] mx-auto gap-4">
+            <div class="flex items-center gap-10">
+                <div onclick="APP.navigate('home')" class="cursor-pointer text-2xl md:text-3xl font-black text-brand tracking-tighter shrink-0">
+                    ELAXO
+                </div>
+                <nav class="hidden md:flex items-center gap-6 text-[13px] font-medium text-gray-200" id="desktop-nav">
+                    <button onclick="APP.navigate('home')" data-page="home" class="nav-link text-white font-bold transition-colors">Home</button>
+                    <button onclick="APP.navigate('movies')" data-page="movies" class="nav-link hover:text-gray-400 transition-colors">Movies</button>
+                    <button onclick="APP.navigate('tv')" data-page="tv" class="nav-link hover:text-gray-400 transition-colors">TV Shows</button>
+                    <button onclick="APP.navigate('watchlist')" data-page="watchlist" class="nav-link hover:text-gray-400 transition-colors">My List</button>
+                </nav>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="hidden md:flex items-center relative group">
+                    <i data-lucide="search" class="w-5 h-5 text-white absolute left-3 pointer-events-none transition-opacity group-focus-within:opacity-100 opacity-60"></i>
+                    <input type="text" id="desktop-search" placeholder="Titles, people, genres" class="bg-black/50 border border-white/20 text-white text-sm h-9 pl-10 pr-4 rounded-sm focus:w-72 focus:bg-black focus:border-white transition-all duration-300 w-48 outline-none">
+                </div>
+                <button class="md:hidden text-white p-2" onclick="APP.toggleMobileSearch()">
+                    <i data-lucide="search" id="mobile-search-icon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Search Bar Dropdown -->
+    <div id="mobile-search-bar" class="fixed top-16 left-0 right-0 z-40 bg-dark p-4 transition-all duration-300 transform border-b border-white/10 md:hidden -translate-y-full opacity-0 pointer-events-none">
+        <div class="relative">
+            <i data-lucide="search" class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="mobile-search" placeholder="Search for movies, TV shows..." class="w-full bg-[#2b2b2b] text-white text-sm h-12 pl-10 pr-4 rounded-md focus:ring-1 focus:ring-white outline-none">
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main id="app-root" class="w-full min-h-screen"></main>
+
+    <!-- Footer -->
+    <footer id="main-footer" class="px-4 md:px-12 pb-28 md:pb-16 pt-16 mt-10 border-t border-white/10 max-w-7xl mx-auto text-gray-500 hidden">
+        <p class="mb-6 text-sm text-center md:text-left">Questions? Contact us.</p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-[13px]">
+            <button onclick="APP.navigate('faq')" class="text-left hover:underline w-fit">FAQ</button>
+            <button onclick="APP.navigate('help')" class="text-left hover:underline w-fit">Help Center</button>
+            <button onclick="APP.navigate('terms')" class="text-left hover:underline w-fit">Terms of Use</button>
+            <button onclick="APP.navigate('privacy')" class="text-left hover:underline w-fit">Privacy</button>
+        </div>
+        <p class="mt-10 text-xs text-center md:text-left">© <span id="current-year"></span> ELAXO, Inc.</p>
+    </footer>
+
+    <!-- Mobile Bottom Nav -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-dark/95 backdrop-blur-xl border-t border-white/10 pb-safe">
+        <div class="flex items-center justify-around py-3" id="mobile-nav-buttons">
+            <button onclick="APP.navigate('home')" data-page="home" class="mobile-nav-btn flex flex-col items-center gap-1 w-16 text-white transition-colors">
+                <i data-lucide="home" class="w-5 h-5"></i><span class="text-[10px] font-medium">Home</span>
+            </button>
+            <button onclick="APP.navigate('movies')" data-page="movies" class="mobile-nav-btn flex flex-col items-center gap-1 w-16 text-gray-500 hover:text-gray-300 transition-colors">
+                <i data-lucide="film" class="w-5 h-5"></i><span class="text-[10px] font-medium">Movies</span>
+            </button>
+            <button onclick="APP.navigate('tv')" data-page="tv" class="mobile-nav-btn flex flex-col items-center gap-1 w-16 text-gray-500 hover:text-gray-300 transition-colors">
+                <i data-lucide="tv" class="w-5 h-5"></i><span class="text-[10px] font-medium">TV</span>
+            </button>
+            <button onclick="APP.navigate('watchlist')" data-page="watchlist" class="mobile-nav-btn flex flex-col items-center gap-1 w-16 text-gray-500 hover:text-gray-300 transition-colors">
+                <i data-lucide="bookmark" class="w-5 h-5"></i><span class="text-[10px] font-medium">List</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Set Current Year in Footer
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        // Core Configuration
+        const TMDB_API_KEY = "3e20e76d6d210b6cb128d17d233b64dc";
+        const TMDB_BASE_URL = "https://api.themoviedb.org/3";
+        const TMDB_IMG_URL = "https://image.tmdb.org/t/p/w500";
+        const TMDB_BACKDROP_URL = "https://image.tmdb.org/t/p/original";
+        
+        const ROW_REQUESTS = [
+            { id: 'trending', title: 'Trending Now', url: `/trending/all/day?api_key=${TMDB_API_KEY}` },
+            { id: 'originals', title: 'ELAXO Originals', url: `/discover/tv?api_key=${TMDB_API_KEY}&with_networks=213` },
+            { id: 'top_rated', title: 'Critically Acclaimed', url: `/movie/top_rated?api_key=${TMDB_API_KEY}` },
+            { id: 'action', title: 'Action & Adventure', url: `/discover/movie?api_key=${TMDB_API_KEY}&with_genres=28` },
+            { id: 'comedy', title: 'Comedies', url: `/discover/movie?api_key=${TMDB_API_KEY}&with_genres=35` },
+            { id: 'horror', title: 'Horror Movies', url: `/discover/movie?api_key=${TMDB_API_KEY}&with_genres=27` }
+        ];
+
+        // Global State & App Controller
+        const APP = {
+            state: {
+                currentPage: 'home',
+                searchQuery: '',
+                selectedMovie: null,
+                isMobileSearchOpen: false,
+                gridPage: 1,
+                isFetching: false,
+                gridContent: [],
+                homeData: null,
+                
+                // Player State
+                player: {
+                    active: false,
+                    streams: [],
+                    currentStream: null,
+                    isPlaying: false,
+                    duration: 0,
+                    currentTime: 0,
+                    showControls: true,
+                    controlsTimeout: null,
+                    selectedSeason: 1,
+                    selectedEpisode: 1,
+                    tvSeasons: null
+                }
+            },
+
+            // Local Storage Helpers
+            storage: {
+                get: (key) => JSON.parse(localStorage.getItem(`elaxo_${key}`) || '[]'),
+                set: (key, val) => localStorage.setItem(`elaxo_${key}`, JSON.stringify(val)),
+                toggleWatchlist: (movie) => {
+                    let list = APP.storage.get('watchlist');
+                    if (list.find(m => m.id === movie.id)) {
+                        list = list.filter(m => m.id !== movie.id);
+                    } else {
+                        list.unshift(movie);
+                    }
+                    APP.storage.set('watchlist', list);
+                    return list.some(m => m.id === movie.id); // Returns true if added
+                },
+                addHistory: (movie) => {
+                    let list = APP.storage.get('history');
+                    list = list.filter(m => m.id !== movie.id); // Remove if exists
+                    list.unshift(movie);
+                    list = list.slice(0, 50); // Keep last 50
+                    APP.storage.set('history', list);
+                }
+            },
+
+            // Helper to map TMDB data safely
+            mapTMDBData: (results) => {
+                return results.filter(item => item.media_type !== 'person' && item.poster_path).map(item => {
+                    const isTv = item.media_type === 'tv' || item.first_air_date;
+                    return {
+                        id: item.id,
+                        title: item.title || item.name,
+                        year: (item.release_date || item.first_air_date || "").split('-')[0],
+                        rating: item.vote_average ? item.vote_average.toFixed(1) : "N/A",
+                        type: isTv ? 'TV' : 'Movie',
+                        quality: "HD",
+                        duration: isTv ? "TV Series" : "Movie",
+                        image: `${TMDB_IMG_URL}${item.poster_path}`,
+                        backdrop: item.backdrop_path ? `${TMDB_BACKDROP_URL}${item.backdrop_path}` : `${TMDB_IMG_URL}${item.poster_path}`,
+                        description: item.overview || "No description available.",
+                    };
+                });
+            },
+
+            // Format time for video player
+            formatTime: (seconds) => {
+                if (isNaN(seconds)) return "00:00";
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+                const s = Math.floor(seconds % 60).toString().padStart(2, '0');
+                return h > 0 ? `${h.toString().padStart(2, '0')}:${m}:${s}` : `${m}:${s}`;
+            },
+
+            // Main Navigation
+            navigate: (page, movieDataString = null) => {
+                APP.state.currentPage = page;
+                
+                // Decode movie data if passed from HTML onclick string
+                if (movieDataString) {
+                    try { APP.state.selectedMovie = JSON.parse(decodeURIComponent(movieDataString)); } 
+                    catch(e) { console.error("Could not parse movie data", e); }
+                } else {
+                    APP.state.selectedMovie = null;
+                }
+                
+                APP.state.searchQuery = '';
+                document.getElementById('desktop-search').value = '';
+                document.getElementById('mobile-search').value = '';
+                APP.state.gridPage = 1;
+                APP.state.gridContent = [];
+                
+                APP.updateNavUI();
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                
+                // Close player if open
+                if (APP.state.player.active) APP.closePlayer();
+
+                APP.renderCurrentPage();
+            },
+
+            updateNavUI: () => {
+                const page = APP.state.currentPage;
+                // Desktop Nav
+                document.querySelectorAll('.nav-link').forEach(btn => {
+                    if (btn.dataset.page === page) {
+                        btn.className = 'nav-link text-white font-bold transition-colors';
+                    } else {
+                        btn.className = 'nav-link hover:text-gray-400 transition-colors';
+                    }
+                });
+                
+                // Mobile Nav
+                document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                    const icon = btn.querySelector('i, svg');
+                    if (btn.dataset.page === page) {
+                        btn.className = 'mobile-nav-btn flex flex-col items-center gap-1 w-16 text-white transition-colors';
+                        if (icon) icon.classList.add('fill-current');
+                    } else {
+                        btn.className = 'mobile-nav-btn flex flex-col items-center gap-1 w-16 text-gray-500 hover:text-gray-300 transition-colors';
+                        if (icon) icon.classList.remove('fill-current');
+                    }
+                });
+
+                // Update Header Background explicitly on details page
+                const header = document.getElementById('main-header');
+                if (page === 'details') {
+                    header.classList.remove('bg-dark');
+                    header.classList.add('bg-gradient-to-b', 'from-black/80', 'via-black/40', 'to-transparent');
+                }
+            },
+
+            toggleMobileSearch: () => {
+                APP.state.isMobileSearchOpen = !APP.state.isMobileSearchOpen;
+                const bar = document.getElementById('mobile-search-bar');
+                const header = document.getElementById('main-header');
+                const searchBtn = document.querySelector('button[onclick="APP.toggleMobileSearch()"]');
+                
+                if (APP.state.isMobileSearchOpen) {
+                    bar.classList.remove('-translate-y-full', 'opacity-0', 'pointer-events-none');
+                    header.classList.add('bg-dark');
+                    header.classList.remove('bg-gradient-to-b', 'from-black/80', 'via-black/40', 'to-transparent');
+                    if (searchBtn) searchBtn.innerHTML = '<i data-lucide="x" id="mobile-search-icon"></i>';
+                    setTimeout(() => document.getElementById('mobile-search').focus(), 100);
+                } else {
+                    bar.classList.add('-translate-y-full', 'opacity-0', 'pointer-events-none');
+                    header.classList.remove('bg-dark');
+                    header.classList.add('bg-gradient-to-b', 'from-black/80', 'via-black/40', 'to-transparent');
+                    if (searchBtn) searchBtn.innerHTML = '<i data-lucide="search" id="mobile-search-icon"></i>';
+                }
+                lucide.createIcons();
+            },
+
+            handleSearch: (query) => {
+                APP.state.searchQuery = query;
+                if (query.trim() !== '') {
+                    // Force view into a grid mode temporarily if not already
+                    if (['home', 'details', 'faq', 'help', 'terms', 'privacy'].includes(APP.state.currentPage)) {
+                        APP.state.currentPage = 'search';
+                        APP.updateNavUI();
+                    }
+                    APP.state.gridPage = 1;
+                    APP.fetchGridData(true);
+                } else if (APP.state.currentPage === 'search') {
+                    APP.navigate('home');
+                }
+            },
+
+            // Generates stringified data for HTML injection
+            getMovieDataStr: (movie) => encodeURIComponent(JSON.stringify(movie)).replace(/'/g, "%27"),
+
+            // Component Builder: Movie Card
+            buildMovieCard: (movie) => `
+                <div onclick="APP.navigate('details', '${APP.getMovieDataStr(movie)}')" class="group cursor-pointer relative transition-all duration-300 hover:scale-105 hover:z-20 w-full shrink-0 snap-start">
+                    <div class="relative aspect-[2/3] rounded-md overflow-hidden bg-[#2b2b2b]">
+                        <img src="${movie.image}" alt="${movie.title}" class="w-full h-full object-cover transition-opacity duration-300" loading="lazy">
+                        <div class="absolute top-2 left-2 flex flex-col gap-1">
+                            <div class="bg-brand text-white text-[8px] font-black px-1.5 py-0.5 rounded shadow-lg uppercase tracking-wider">${movie.quality}</div>
+                        </div>
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                            <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/50">
+                                <i data-lucide="play" class="text-white fill-current ml-1 w-6 h-6"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+
+            renderHome: async () => {
+                const root = document.getElementById('app-root');
+                root.innerHTML = `<div class="w-full h-screen flex items-center justify-center"><i data-lucide="loader-2" class="animate-spin text-brand w-12 h-12"></i></div>`;
+                lucide.createIcons();
+                document.getElementById('main-footer').classList.remove('hidden');
+
+                if (!APP.state.homeData) {
+                    try {
+                        const promises = ROW_REQUESTS.map(req => fetch(`${TMDB_BASE_URL}${req.url}`).then(res => res.json()));
+                        const results = await Promise.all(promises);
+                        APP.state.homeData = results.map((res, index) => ({
+                            id: ROW_REQUESTS[index].id,
+                            title: ROW_REQUESTS[index].title,
+                            items: APP.mapTMDBData(res.results)
+                        })).filter(row => row.items.length > 0);
+                    } catch (error) {
+                        console.error(error);
+                        root.innerHTML = `<div class="pt-32 text-center text-red-500">Failed to load home data.</div>`;
+                        return;
+                    }
+                }
+
+                const hero = APP.state.homeData[0]?.items[0];
+                let html = `<div class="fade-in pb-24 md:pb-10">`;
+
+                // Hero Section
+                if (hero) {
+                    html += `
+                        <div class="relative w-full h-[75vh] md:h-[85vh] mb-8 group">
+                            <img src="${hero.backdrop}" class="w-full h-full object-cover" alt="Hero">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
+                            <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent hidden md:block"></div>
+                            
+                            <div class="absolute bottom-10 md:bottom-20 left-0 right-0 px-4 md:px-12 flex flex-col items-center md:items-start text-center md:text-left z-10 space-y-4">
+                                <h2 class="text-5xl md:text-7xl font-black text-white tracking-tighter drop-shadow-xl max-w-3xl">${hero.title}</h2>
+                                <div class="flex items-center gap-2 text-sm font-bold text-white mb-2 drop-shadow-md">
+                                    <span class="text-[#46d369]">98% Match</span>
+                                    <span>${hero.year}</span>
+                                    <span class="border border-gray-400 px-1.5 rounded-sm text-xs">HD</span>
+                                </div>
+                                <p class="hidden md:block text-gray-200 max-w-2xl text-lg font-medium drop-shadow-md mb-4 line-clamp-3">${hero.description}</p>
+                                <div class="flex items-center justify-center md:justify-start gap-4 w-full md:w-auto pt-2">
+                                    <button onclick="APP.navigate('details', '${APP.getMovieDataStr(hero)}')" class="bg-white hover:bg-white/80 text-black font-bold py-2.5 md:py-3 px-8 md:px-10 rounded flex items-center justify-center gap-2 transition-colors text-base">
+                                        <i data-lucide="play" class="fill-current w-6 h-6"></i> Play
+                                    </button>
+                                    <button onclick="APP.navigate('details', '${APP.getMovieDataStr(hero)}')" class="bg-gray-500/50 hover:bg-gray-500/70 text-white font-bold py-2.5 md:py-3 px-8 md:px-10 rounded flex items-center justify-center gap-2 transition-colors text-base backdrop-blur-md">
+                                        <i data-lucide="info" class="w-6 h-6"></i> More Info
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="-mt-12 md:-mt-32 relative z-20">
+                    `;
+                }
+
+                // Horizontal Rows
+                APP.state.homeData.forEach((row, rowIndex) => {
+                    html += `
+                        <div class="mb-8 md:mb-12 relative group px-4 md:px-12">
+                            <h2 class="text-base md:text-xl font-bold text-white mb-2 md:mb-4">${row.title}</h2>
+                            <button onclick="APP.scrollRow('row-${rowIndex}', -1)" class="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-30 w-12 h-full bg-black/50 hover:bg-black/80 items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                <i data-lucide="chevron-left" class="w-8 h-8"></i>
+                            </button>
+                            <button onclick="APP.scrollRow('row-${rowIndex}', 1)" class="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-30 w-12 h-full bg-black/50 hover:bg-black/80 items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                <i data-lucide="chevron-right" class="w-8 h-8"></i>
+                            </button>
+                            <div id="row-${rowIndex}" class="flex overflow-x-auto gap-2 md:gap-3 pb-4 snap-x snap-mandatory hide-scrollbar">
+                                ${row.items.map(movie => `
+                                    <div class="w-[110px] sm:w-[140px] md:w-[180px] lg:w-[220px] shrink-0 snap-start">
+                                        ${APP.buildMovieCard(movie)}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `</div></div>`;
+                root.innerHTML = html;
+                lucide.createIcons();
+            },
+
+            scrollRow: (rowId, direction) => {
+                const row = document.getElementById(rowId);
+                if (row) {
+                    const scrollAmount = row.clientWidth * 0.8;
+                    row.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
+                }
+            },
+
+            fetchGridData: async (isNewSearch = false) => {
+                if (APP.state.isFetching) return;
+                APP.state.isFetching = true;
+
+                const root = document.getElementById('app-root');
+                const page = APP.state.currentPage;
+                const gridPage = APP.state.gridPage;
+
+                // Handle static lists
+                if (['watchlist', 'history'].includes(page)) {
+                    APP.state.gridContent = APP.storage.get(page);
+                    APP.renderGrid();
+                    APP.state.isFetching = false;
+                    return;
+                }
+
+                if (isNewSearch && gridPage === 1) {
+                    root.innerHTML = `<div class="w-full py-32 flex justify-center"><i data-lucide="loader-2" class="animate-spin text-brand w-12 h-12"></i></div>`;
+                    lucide.createIcons();
+                } else if (gridPage > 1) {
+                    const loader = document.getElementById('grid-loader');
+                    if(loader) loader.classList.remove('hidden');
+                }
+
+                let url = '';
+                if (APP.state.searchQuery) {
+                    url = `${TMDB_BASE_URL}/search/multi?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(APP.state.searchQuery)}&include_adult=false&page=${gridPage}`;
+                } else {
+                    if (page === 'movies') url = `${TMDB_BASE_URL}/discover/movie?api_key=${TMDB_API_KEY}&sort_by=popularity.desc&page=${gridPage}`;
+                    if (page === 'tv') url = `${TMDB_BASE_URL}/discover/tv?api_key=${TMDB_API_KEY}&sort_by=popularity.desc&page=${gridPage}`;
+                }
+
+                if (url) {
+                    try {
+                        const res = await fetch(url);
+                        const data = await res.json();
+                        const mapped = APP.mapTMDBData(data.results);
+                        
+                        if (gridPage === 1) APP.state.gridContent = mapped;
+                        else APP.state.gridContent = [...APP.state.gridContent, ...mapped];
+                        
+                        APP.renderGrid(data.page < data.total_pages);
+                    } catch (err) {
+                        console.error(err);
+                    }
+                }
+                APP.state.isFetching = false;
+            },
+
+            renderGrid: (hasMore = false) => {
+                const root = document.getElementById('app-root');
+                let titleStr = '';
+                const p = APP.state.currentPage;
+                
+                if (APP.state.searchQuery) titleStr = `Search Results: "${APP.state.searchQuery}"`;
+                else if (p === 'watchlist') titleStr = 'My List';
+                else if (p === 'history') titleStr = 'Watch History';
+                else if (p === 'movies') titleStr = 'Movies';
+                else if (p === 'tv') titleStr = 'TV Shows';
+
+                // Initial render for grid view
+                if (APP.state.gridPage === 1) {
+                    document.getElementById('main-footer').classList.remove('hidden');
+                    let html = `
+                        <div class="fade-in pb-24 md:pb-10 pt-24 px-4 md:px-12 min-h-screen">
+                            <h2 class="text-xl md:text-3xl font-bold text-white mb-8">${titleStr}</h2>
+                            <div id="grid-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
+                                ${APP.state.gridContent.length === 0 ? `<div class="col-span-full py-20 text-center text-gray-400 text-lg">${APP.state.searchQuery ? "No matches found." : "List is empty."}</div>` : ''}
+                            </div>
+                            <div id="grid-loader" class="w-full py-10 flex justify-center hidden">
+                                <i data-lucide="loader-2" class="animate-spin text-brand w-8 h-8"></i>
+                            </div>
+                            <div id="infinite-scroll-trigger" class="h-10 w-full"></div>
+                        </div>
+                    `;
+                    root.innerHTML = html;
+                    APP.setupInfiniteScroll();
+                }
+
+                // Append or set items
+                const container = document.getElementById('grid-container');
+                if (container && APP.state.gridContent.length > 0) {
+                    // If appending, slice the array from where we left off. If page 1, render all.
+                    const startIdx = APP.state.gridPage === 1 ? 0 : (APP.state.gridPage - 1) * 20; // TMDB returns 20 per page
+                    const itemsToRender = APP.state.gridPage === 1 ? APP.state.gridContent : APP.state.gridContent.slice(startIdx);
+                    
+                    const itemsHtml = itemsToRender.map(movie => APP.buildMovieCard(movie)).join('');
+                    if (APP.state.gridPage === 1) container.innerHTML = itemsHtml;
+                    else container.insertAdjacentHTML('beforeend', itemsHtml);
+                }
+
+                const loader = document.getElementById('grid-loader');
+                if(loader) loader.classList.add('hidden');
+
+                if (!hasMore || ['watchlist', 'history'].includes(p)) {
+                    const trigger = document.getElementById('infinite-scroll-trigger');
+                    if (trigger) trigger.remove();
+                }
+                
+                lucide.createIcons();
+            },
+
+            setupInfiniteScroll: () => {
+                const trigger = document.getElementById('infinite-scroll-trigger');
+                if (!trigger) return;
+
+                const observer = new IntersectionObserver((entries) => {
+                    if (entries[0].isIntersecting && !APP.state.isFetching) {
+                        APP.state.gridPage++;
+                        APP.fetchGridData();
+                    }
+                }, { threshold: 0.1 });
+                observer.observe(trigger);
+            },
+
+            renderDetails: async () => {
+                const movie = APP.state.selectedMovie;
+                if (!movie) return APP.navigate('home');
+                
+                const root = document.getElementById('app-root');
+                document.getElementById('main-footer').classList.add('hidden'); // Hide footer for immersive feel
+
+                const isWatchlisted = APP.storage.get('watchlist').some(m => m.id === movie.id);
+                const listBtnIcon = isWatchlisted ? 'check' : 'plus';
+
+                // Base Details HTML
+                let html = `
+                    <div class="bg-dark min-h-screen pb-24 md:pb-10 fade-in">
+                        <div class="relative w-full h-[65vh] md:h-[80vh]">
+                            <img src="${movie.backdrop}" class="w-full h-full object-cover hidden md:block" alt="backdrop">
+                            <img src="${movie.image}" class="w-full h-full object-cover md:hidden" alt="poster">
+                            <div class="absolute inset-0 bg-gradient-to-t from-dark via-dark/40 to-transparent"></div>
+                            <div class="absolute inset-0 bg-gradient-to-r from-dark via-dark/60 to-transparent hidden md:block"></div>
+                            
+                            <button onclick="APP.navigate('home')" class="absolute top-20 left-4 md:left-12 z-10 p-2 bg-black/50 rounded-full text-white backdrop-blur-sm hover:bg-white/20 transition-colors">
+                                <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                            </button>
+
+                            <div class="absolute bottom-0 left-0 right-0 p-4 md:p-12 md:max-w-4xl space-y-4">
+                                <h1 class="text-4xl md:text-7xl font-black text-white tracking-tight leading-tight drop-shadow-2xl">${movie.title}</h1>
+                                <div class="flex flex-wrap items-center gap-3 text-xs md:text-sm font-medium text-white drop-shadow-md">
+                                    <span class="text-[#46d369] font-bold">98% Match</span>
+                                    <span>${movie.year}</span>
+                                    <span class="px-1.5 py-0.5 border border-gray-400 text-gray-200 rounded-sm uppercase text-[10px]">${movie.quality}</span>
+                                    <span>${movie.duration}</span>
+                                </div>
+                                <div class="flex flex-col md:flex-row gap-3 pt-2">
+                                    <button onclick="APP.triggerPlay()" class="w-full md:w-auto bg-white hover:bg-white/80 text-black font-bold py-3 md:py-2.5 px-8 rounded-md flex items-center justify-center gap-2 transition-colors">
+                                        <i data-lucide="play" class="fill-current w-6 h-6"></i> Play
+                                    </button>
+                                    <button onclick="APP.handleToggleWatchlist()" id="details-list-btn" class="w-full md:w-auto bg-[#333]/80 hover:bg-[#333] text-white font-bold py-3 md:py-2.5 px-8 rounded-md flex items-center justify-center gap-2 transition-colors border border-white/10 backdrop-blur">
+                                        <i data-lucide="${listBtnIcon}" class="w-6 h-6" id="details-list-icon"></i> My List
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-4 md:px-12 py-4 max-w-7xl mx-auto space-y-8">
+                            <p class="text-gray-300 text-sm md:text-lg leading-relaxed md:max-w-3xl font-light">${movie.description}</p>
+                            
+                            <!-- Player Area container -->
+                            <div id="player-section" class="scroll-mt-24"></div>
+                            
+                            <!-- TV Seasons Container -->
+                            <div id="tv-seasons-section"></div>
+                        </div>
+                    </div>
+                `;
+                root.innerHTML = html;
+                lucide.createIcons();
+
+                // If TV, fetch seasons
+                if (movie.type === 'TV') {
+                    APP.fetchTVDetails(movie.id);
+                }
+            },
+
+            handleToggleWatchlist: () => {
+                const movie = APP.state.selectedMovie;
+                const added = APP.storage.toggleWatchlist(movie);
+                const btn = document.getElementById('details-list-btn');
+                if (btn) {
+                    btn.innerHTML = `<i data-lucide="${added ? 'check' : 'plus'}" class="w-6 h-6" id="details-list-icon"></i> My List`;
+                    lucide.createIcons();
+                }
+            },
+
+            fetchTVDetails: async (id) => {
+                try {
+                    const res = await fetch(`${TMDB_BASE_URL}/tv/${id}?api_key=${TMDB_API_KEY}`);
+                    const data = await res.json();
+                    if (data.seasons) {
+                        APP.state.player.tvSeasons = data.seasons
+                            .filter(s => s.season_number > 0)
+                            .map(s => ({
+                                seasonNum: s.season_number,
+                                episodes: Array.from({length: s.episode_count}, (_, i) => i + 1)
+                            }));
+                        
+                        if (APP.state.player.tvSeasons.length > 0) {
+                            APP.state.player.selectedSeason = APP.state.player.tvSeasons[0].seasonNum;
+                            APP.state.player.selectedEpisode = APP.state.player.tvSeasons[0].episodes[0];
+                            APP.renderTVSeasonsUI();
+                        }
+                    }
+                } catch (e) {
+                    console.error("TV fetch error", e);
+                }
+            },
+
+            renderTVSeasonsUI: () => {
+                const container = document.getElementById('tv-seasons-section');
+                if (!container || !APP.state.player.tvSeasons) return;
+
+                const seasons = APP.state.player.tvSeasons;
+                const currentSeason = seasons.find(s => s.seasonNum === APP.state.player.selectedSeason) || seasons[0];
+
+                let html = `
+                    <div class="pt-6 border-t border-white/10 space-y-6 md:max-w-5xl">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-2xl font-bold text-white">Episodes</h3>
+                            <div class="relative">
+                                <select id="season-select" onchange="APP.handleSeasonChange(this.value)" class="bg-[#2b2b2b] text-white text-base font-medium py-2 px-4 rounded-md outline-none appearance-none pr-10 cursor-pointer border border-white/10">
+                                    ${seasons.map(s => `<option value="${s.seasonNum}" ${s.seasonNum === APP.state.player.selectedSeason ? 'selected' : ''}>Season ${s.seasonNum}</option>`).join('')}
+                                </select>
+                                <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-white">▼</div>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            ${currentSeason.episodes.map(ep => `
+                                <div onclick="APP.handleEpisodeChange(${ep})" class="flex flex-row items-center gap-4 p-4 rounded-md cursor-pointer transition-colors ${ep === APP.state.player.selectedEpisode ? 'bg-[#333]' : 'hover:bg-[#2b2b2b]'}">
+                                    <span class="text-xl font-bold text-gray-500 w-8 text-center">${ep}</span>
+                                    <div class="relative w-32 h-20 bg-dark rounded overflow-hidden shrink-0 hidden sm:block">
+                                        <img src="${APP.state.selectedMovie.image}" class="w-full h-full object-cover opacity-50" alt="">
+                                        <i data-lucide="play" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-white/80 w-6 h-6"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="text-sm font-bold text-white">Episode ${ep}</h4>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                container.innerHTML = html;
+                lucide.createIcons();
+            },
+
+            handleSeasonChange: (val) => {
+                APP.state.player.selectedSeason = parseInt(val);
+                APP.state.player.selectedEpisode = 1;
+                APP.renderTVSeasonsUI();
+                if (APP.state.player.active) setTimeout(APP.triggerPlay, 100);
+            },
+
+            handleEpisodeChange: (ep) => {
+                APP.state.player.selectedEpisode = ep;
+                APP.renderTVSeasonsUI();
+                if (APP.state.player.active) setTimeout(APP.triggerPlay, 100);
+                else APP.triggerPlay();
+            },
+
+            triggerPlay: async () => {
+                const section = document.getElementById('player-section');
+                APP.state.player.active = true;
+                
+                // Show loading
+                section.innerHTML = `
+                    <div class="w-full md:max-w-5xl mx-auto rounded-md overflow-hidden bg-black shadow-2xl aspect-video flex flex-col items-center justify-center space-y-4">
+                        <i data-lucide="loader-2" class="animate-spin text-brand w-10 h-10"></i>
+                    </div>
+                `;
+                lucide.createIcons();
+                section.scrollIntoView({ behavior: 'smooth' });
+
+                // Construct Stream URL
+                const movie = APP.state.selectedMovie;
+                let url = `https://sparkling-mode-a1ed.fillatame.workers.dev/?title=${encodeURIComponent(movie.title)}`;
+                if (movie.type === 'TV') {
+                    url += `&season=${APP.state.player.selectedSeason}&episode=${APP.state.player.selectedEpisode}`;
+                }
+
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error("API Error");
+                    const data = await res.json();
+                    
+                    if (data.streams && data.streams.length > 0) {
+                        // Sort by resolution high to low
+                        const sorted = [...data.streams].sort((a, b) => b.resolution - a.resolution);
+                        APP.state.player.streams = sorted;
+                        APP.state.player.currentStream = sorted[0];
+                        APP.storage.addHistory(movie); // Save to history when successfully played
+                        APP.renderCustomPlayer();
+                    } else {
+                        throw new Error("No streams");
+                    }
+                } catch (err) {
+                    console.warn("Using fallback stream for demo purposes.", err);
+                    // Fallback to a demo video so the player UI is visible
+                    APP.state.player.streams = [{ format: "MP4", id: "1", url: "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4", resolution: 720, codecName: "h264" }];
+                    APP.state.player.currentStream = APP.state.player.streams[0];
+                    APP.storage.addHistory(movie);
+                    APP.renderCustomPlayer();
+                }
+            },
+
+            renderCustomPlayer: () => {
+                const section = document.getElementById('player-section');
+                const stream = APP.state.player.currentStream;
+                const movie = APP.state.selectedMovie;
+                const epInfo = movie.type === 'TV' ? `S${APP.state.player.selectedSeason} E${APP.state.player.selectedEpisode}` : '';
+
+                section.innerHTML = `
+                    <div id="video-container" class="relative w-full md:max-w-5xl mx-auto rounded-md overflow-hidden bg-black aspect-video group select-none shadow-2xl">
+                        <video id="html5-video" class="w-full h-full object-contain cursor-pointer" playsinline src="${stream.url}"></video>
+                        
+                        <!-- Controls Overlay -->
+                        <div id="controls-overlay" class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/60 transition-opacity duration-300 pointer-events-none"></div>
+                        
+                        <!-- Top Bar -->
+                        <div id="player-top" class="absolute top-0 left-0 right-0 p-4 flex items-center justify-between transition-all duration-300">
+                            <div class="text-white font-bold text-sm md:text-base drop-shadow-md">
+                                ${movie.title} ${epInfo ? `<span class="text-gray-300 font-normal">| ${epInfo}</span>` : ''}
+                            </div>
+                        </div>
+
+                        <!-- Center Play/Pause -->
+                        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <button id="center-play-btn" class="w-16 h-16 bg-black/50 backdrop-blur border border-white/20 text-white rounded-full flex items-center justify-center pointer-events-auto transform transition-all scale-100 opacity-100">
+                                <i data-lucide="play" class="fill-current w-8 h-8 ml-1"></i>
+                            </button>
+                        </div>
+
+                        <!-- Bottom Bar -->
+                        <div id="player-bottom" class="absolute bottom-0 left-0 right-0 p-4 md:px-6 transition-all duration-300">
+                            <!-- Timeline -->
+                            <div class="flex items-center gap-3 md:gap-4 mb-2">
+                                <span id="time-current" class="text-[10px] md:text-xs font-medium text-white shadow-sm">00:00</span>
+                                <input type="range" id="seek-bar" min="0" max="100" step="0.1" value="0" class="flex-1 h-1 bg-white/30 rounded-lg appearance-none cursor-pointer accent-brand outline-none">
+                                <span id="time-duration" class="text-[10px] md:text-xs font-medium text-gray-300 shadow-sm">00:00</span>
+                            </div>
+                            
+                            <!-- Buttons -->
+                            <div class="flex items-center justify-between mt-4">
+                                <button id="bottom-play-btn" class="text-white hover:text-gray-300 hidden md:block">
+                                    <i data-lucide="play" class="w-5 h-5"></i>
+                                </button>
+                                
+                                <div class="flex items-center gap-4 ml-auto">
+                                    <div class="relative">
+                                        <button id="quality-btn" class="text-xs font-bold text-white hover:text-gray-300 px-2 flex items-center gap-1">
+                                            <i data-lucide="settings" class="w-4 h-4"></i> <span id="current-res">${stream.resolution}p</span>
+                                        </button>
+                                        <div id="quality-menu" class="hidden absolute bottom-8 right-0 bg-dark border border-white/10 rounded-md p-1 w-28 shadow-2xl z-50">
+                                            ${APP.state.player.streams.map(st => `
+                                                <button onclick="APP.changeQuality('${st.id}')" class="w-full text-left px-3 py-2 rounded text-xs font-medium transition-all ${st.id === stream.id ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}">
+                                                    ${st.resolution}p
+                                                </button>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                    <button id="fullscreen-btn" class="text-white hover:text-gray-300">
+                                        <i data-lucide="maximize-2" class="w-5 h-5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                lucide.createIcons();
+                APP.attachPlayerEvents();
+                APP.playVideo(); // Auto play
+            },
+
+            attachPlayerEvents: () => {
+                const video = document.getElementById('html5-video');
+                const container = document.getElementById('video-container');
+                const centerBtn = document.getElementById('center-play-btn');
+                const bottomBtn = document.getElementById('bottom-play-btn');
+                const seekBar = document.getElementById('seek-bar');
+                const timeCurrent = document.getElementById('time-current');
+                const timeDuration = document.getElementById('time-duration');
+                const fsBtn = document.getElementById('fullscreen-btn');
+                const qBtn = document.getElementById('quality-btn');
+                const qMenu = document.getElementById('quality-menu');
+
+                if(!video) return;
+
+                // Play/Pause logic
+                const togglePlay = () => {
+                    if (video.paused) APP.playVideo();
+                    else APP.pauseVideo();
+                };
+                video.onclick = togglePlay;
+                centerBtn.onclick = togglePlay;
+                bottomBtn.onclick = togglePlay;
+
+                // Time updates
+                video.ontimeupdate = () => {
+                    timeCurrent.innerText = APP.formatTime(video.currentTime);
+                    if (video.duration) {
+                        seekBar.value = video.currentTime;
+                    }
+                };
+
+                video.onloadedmetadata = () => {
+                    timeDuration.innerText = APP.formatTime(video.duration);
+                    seekBar.max = video.duration;
+                    // Restore time if quality changed
+                    if (APP.state.player.currentTime > 0) {
+                        video.currentTime = APP.state.player.currentTime;
+                        APP.state.player.currentTime = 0; // reset
+                    }
+                };
+
+                // Seeking
+                seekBar.oninput = (e) => {
+                    video.currentTime = e.target.value;
+                };
+
+                // Fullscreen
+                fsBtn.onclick = () => {
+                    if (!document.fullscreenElement) {
+                        container.requestFullscreen().catch(err => console.log(err));
+                    } else {
+                        document.exitFullscreen();
+                    }
+                };
+
+                // Quality Menu Toggle
+                qBtn.onclick = () => {
+                    qMenu.classList.toggle('hidden');
+                };
+
+                // Controls visibility timeout
+                const showControls = () => {
+                    document.getElementById('controls-overlay').classList.remove('opacity-0');
+                    document.getElementById('player-top').classList.remove('opacity-0');
+                    document.getElementById('player-bottom').classList.remove('opacity-0');
+                    if(video.paused) centerBtn.classList.remove('opacity-0', 'scale-75');
+                    
+                    clearTimeout(APP.state.player.controlsTimeout);
+                    APP.state.player.controlsTimeout = setTimeout(() => {
+                        if (!video.paused) {
+                            document.getElementById('controls-overlay').classList.add('opacity-0');
+                            document.getElementById('player-top').classList.add('opacity-0');
+                            document.getElementById('player-bottom').classList.add('opacity-0');
+                            centerBtn.classList.add('opacity-0', 'scale-75');
+                            qMenu.classList.add('hidden'); // Close menu if open
+                        }
+                    }, 3000);
+                };
+
+                container.onmousemove = showControls;
+                container.onmouseleave = () => {
+                    if(!video.paused) {
+                        document.getElementById('controls-overlay').classList.add('opacity-0');
+                        document.getElementById('player-top').classList.add('opacity-0');
+                        document.getElementById('player-bottom').classList.add('opacity-0');
+                        centerBtn.classList.add('opacity-0', 'scale-75');
+                        qMenu.classList.add('hidden');
+                    }
+                };
+            },
+
+            playVideo: () => {
+                const video = document.getElementById('html5-video');
+                const centerBtn = document.getElementById('center-play-btn');
+                const bottomBtn = document.getElementById('bottom-play-btn');
+                if(!video) return;
+                
+                video.play().catch(e => console.log(e));
+                centerBtn.innerHTML = '<i data-lucide="pause" class="fill-current w-8 h-8"></i>';
+                bottomBtn.innerHTML = '<i data-lucide="pause" class="w-5 h-5"></i>';
+                centerBtn.classList.add('opacity-0', 'scale-75');
+                lucide.createIcons();
+            },
+
+            pauseVideo: () => {
+                const video = document.getElementById('html5-video');
+                const centerBtn = document.getElementById('center-play-btn');
+                const bottomBtn = document.getElementById('bottom-play-btn');
+                if(!video) return;
+                
+                video.pause();
+                centerBtn.innerHTML = '<i data-lucide="play" class="fill-current w-8 h-8 ml-1"></i>';
+                bottomBtn.innerHTML = '<i data-lucide="play" class="w-5 h-5"></i>';
+                centerBtn.classList.remove('opacity-0', 'scale-75');
+                lucide.createIcons();
+            },
+
+            changeQuality: (streamId) => {
+                const video = document.getElementById('html5-video');
+                if (video) APP.state.player.currentTime = video.currentTime; // Save position
+                
+                const stream = APP.state.player.streams.find(s => s.id === streamId);
+                if (stream) {
+                    APP.state.player.currentStream = stream;
+                    APP.renderCustomPlayer(); // Re-render player with new src
+                }
+            },
+
+            closePlayer: () => {
+                APP.state.player.active = false;
+                APP.state.player.currentStream = null;
+                const section = document.getElementById('player-section');
+                if(section) section.innerHTML = '';
+            },
+
+            renderStaticPage: (title, contentHTML) => {
+                document.getElementById('main-footer').classList.remove('hidden');
+                document.getElementById('app-root').innerHTML = `
+                    <div class="min-h-screen bg-dark pt-28 pb-20 px-6 md:px-12">
+                        <div class="max-w-3xl mx-auto space-y-8 fade-in text-gray-300">
+                            <h1 class="text-3xl md:text-5xl font-black text-white">${title}</h1>
+                            <div class="space-y-4">
+                                ${contentHTML}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            // Main Router Switch
+            renderCurrentPage: () => {
+                const p = APP.state.currentPage;
+                if (p === 'home' && APP.state.searchQuery === '') APP.renderHome();
+                else if (['movies', 'tv', 'search', 'watchlist', 'history'].includes(p) || APP.state.searchQuery !== '') {
+                    APP.fetchGridData();
+                }
+                else if (p === 'details') APP.renderDetails();
+                
+                // Static Pages
+                else if (p === 'faq') APP.renderStaticPage("Frequently Asked Questions", `
+                    <h2 class="text-white text-2xl font-bold mt-8 mb-2">What is ELAXO?</h2>
+                    <p>ELAXO is a premium streaming service that offers a wide variety of award-winning TV shows, movies, anime, documentaries, and more on thousands of internet-connected devices. You can watch as much as you want, whenever you want – all beautifully designed.</p>
+                    <h2 class="text-white text-2xl font-bold mt-8 mb-2">How much does ELAXO cost?</h2>
+                    <p>Currently, ELAXO operates as an open-access platform. There are no hidden fees, no subscriptions, and no cancellation procedures. Enjoy the content seamlessly.</p>
+                    <h2 class="text-white text-2xl font-bold mt-8 mb-2">Where can I watch?</h2>
+                    <p>Watch anywhere, anytime. Access ELAXO right from your personal computer or on any internet-connected device that offers a web browser.</p>
+                `);
+                else if (p === 'help') APP.renderStaticPage("Help Center", `
+                    <h2 class="text-white text-2xl font-bold mt-8 mb-2">Video Playback Issues</h2>
+                    <p>If you are experiencing buffering or a black screen:</p>
+                    <ul class="list-disc pl-5 mt-2">
+                        <li><strong>Refresh the page:</strong> A simple refresh often resolves connection drops.</li>
+                        <li><strong>Lower the video quality:</strong> Click the gear icon in the player and select a lower resolution.</li>
+                    </ul>
+                `);
+                else if (p === 'terms') APP.renderStaticPage("Terms of Use", `
+                    <p>Welcome to ELAXO. These Terms of Use govern your use of our service.</p>
+                    <h2 class="text-white text-2xl font-bold mt-8 mb-2">1. Nature of the Service</h2>
+                    <p>ELAXO acts as an aggregator and UI interface for third-party streaming links. ELAXO does not host or manage any of the media files streamed.</p>
+                    <h2 class="text-white text-2xl font-bold mt-8 mb-2">2. User Data</h2>
+                    <p>Your watch history and saved lists are stored locally on your device. Clearing your browser data will result in the loss of this information.</p>
+                `);
+                else if (p === 'privacy') APP.renderStaticPage("Privacy Statement", `
+                    <h2 class="text-white text-2xl font-bold mt-8 mb-2">Information We Do Not Collect</h2>
+                    <p>Because ELAXO operates without a centralized user account system, we <strong>do not</strong> collect your name, email address, physical address, or payment information.</p>
+                    <h2 class="text-white text-2xl font-bold mt-8 mb-2">Local Storage Usage</h2>
+                    <p>To provide a personalized experience, ELAXO uses your browser's Local Storage to save your Watchlist and History. This data never leaves your device.</p>
+                `);
+            },
+
+            // Initialization Event Binders
+            init: () => {
+                // Attach Search listeners
+                const deskInput = document.getElementById('desktop-search');
+                const mobInput = document.getElementById('mobile-search');
+                
+                let timeout = null;
+                const onInput = (e) => {
+                    clearTimeout(timeout);
+                    timeout = setTimeout(() => {
+                        APP.handleSearch(e.target.value);
+                    }, 500); // Debounce search
+                };
+
+                deskInput.addEventListener('input', onInput);
+                mobInput.addEventListener('input', onInput);
+
+                // Header scroll effect
+                window.addEventListener('scroll', () => {
+                    const header = document.getElementById('main-header');
+                    if (window.scrollY > 50 && APP.state.currentPage !== 'details' && !APP.state.isMobileSearchOpen) {
+                        header.classList.add('bg-dark', 'shadow-lg', 'shadow-black/50');
+                        header.classList.remove('bg-gradient-to-b', 'from-black/80', 'via-black/40', 'to-transparent');
+                    } else if (APP.state.currentPage !== 'details' && !APP.state.isMobileSearchOpen) {
+                        header.classList.remove('bg-dark', 'shadow-lg', 'shadow-black/50');
+                        header.classList.add('bg-gradient-to-b', 'from-black/80', 'via-black/40', 'to-transparent');
+                    }
+                });
+
+                lucide.createIcons();
+                APP.navigate('home');
+            }
+        };
+
+        // Boot App
+        document.addEventListener('DOMContentLoaded', APP.init);
+    </script>
+</body>
+</html>
